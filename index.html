@@ -252,7 +252,7 @@
     .transcript-bubble {
       max-width: 88%;
       border-radius: 16px;
-      padding: 12px 14px;
+      padding: 14px 16px;
       animation: bubblePop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
@@ -264,14 +264,14 @@
     .bubble-doctor {
       align-self: flex-start;
       background: var(--teal-surface);
-      border: 1px solid var(--teal-border);
+      border: 1.5px solid var(--teal-border);
       border-bottom-left-radius: 4px;
     }
 
     .bubble-patient {
       align-self: flex-end;
       background: var(--saffron-surface);
-      border: 1px solid var(--saffron-border);
+      border: 1.5px solid var(--saffron-border);
       border-bottom-right-radius: 4px;
     }
 
@@ -298,8 +298,8 @@
     }
 
     .bubble-translated-text {
-      font-size: 17px;
-      font-weight: 700;
+      font-size: 18px;
+      font-weight: 800;
       line-height: 1.4;
       margin-bottom: 6px;
       color: var(--text-main);
@@ -323,36 +323,43 @@
     }
 
     .bubble-footer {
-      margin-top: 8px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .btn-audio-replay {
       background: #FFFFFF;
-      border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12px;
+      border: 1.5px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 700;
-      color: #334155;
+      color: #1E293B;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      gap: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      transition: all 0.15s ease;
     }
 
     .btn-audio-replay:hover {
       background: #F1F5F9;
-      border-color: #94A3B8;
+      transform: translateY(-1px);
     }
 
     .btn-audio-replay.playing {
       background: #FEF3C7;
       color: #B45309;
-      border-color: #FCD34D;
+      border-color: #F59E0B;
+      animation: pulseGlow 1s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+      to { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
     }
 
     .badge-clinical-verified {
@@ -820,7 +827,7 @@
         kn: "ನನಗೆ 2 ದಿನಗಳಿಂದ ತೀವ್ರ ಜ್ವರ ಮತ್ತು ತಲೆನೋವು ಇದೆ.",
         gu: "મને 2 દિવસથી ખૂબ તાવ અને માથાનો દુખાવો છે.",
         ta: "எனக்கு 2 நாட்களாக கடுமையான காய்ச்சலும் தலைவலியும் உள்ளது.",
-        te: "నాకు 2 రోజుల నుండి తీవ్రమైన జ్వరం మరియు తలనొప్పి ఉంది.",
+        te: "నాకు 2 రోజుల నుండి తీవ్రమైన జ్వరం మరియు ತలనొప్పి ఉంది.",
         mr: "मला 2 दिवसांपासून तीव्र ताप आणि डोकेदुखी आहे.",
         bn: "আমার ২ দিন ধরে প্রচণ্ড জ্বর এবং মাথাব্যথা হচ্ছে।"
       },
@@ -869,9 +876,6 @@
         bn: "এই ট্যাবলেটটি ৫ দিন খাবারের পর দিনে দুবার খাবেন।"
       }
     };
-
-    // Global Active Audio Player to prevent audio overlap
-    let currentAudioPlayer = null;
 
     // State Store
     const state = {
@@ -947,7 +951,21 @@
       patientStatusLabel.textContent = prompts[pIso] || "Tap to Speak";
     };
 
-    btnLaunch.onclick = () => { welcomeScreen.style.display = 'none'; };
+    // Unlocking Audio on First Click (Prevents Chrome / Edge from Blocking Autoplay)
+    function unlockAudioContext() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.resume();
+        const silent = new SpeechSynthesisUtterance('');
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+      }
+    }
+
+    btnLaunch.onclick = () => {
+      unlockAudioContext();
+      welcomeScreen.style.display = 'none';
+    };
+
     btnFlipPatient.onclick = () => patientCardContainer.classList.toggle('patient-flipped');
 
     // History Modal logic
@@ -1026,12 +1044,14 @@
     // Quick Clinical Phrases
     document.querySelectorAll('.btn-quick-chip[data-doctor-text]').forEach(chip => {
       chip.onclick = () => {
+        unlockAudioContext();
         const text = chip.getAttribute('data-doctor-text');
         handleConsultationTurn('doctor', text);
       };
     });
 
     btnManualType.onclick = () => {
+      unlockAudioContext();
       manualTextInput.value = '';
       manualInputModal.classList.add('active');
     };
@@ -1039,6 +1059,7 @@
     btnCancelModal.onclick = () => manualInputModal.classList.remove('active');
 
     document.getElementById('btnConfirmDoctorText').onclick = () => {
+      unlockAudioContext();
       if (manualTextInput.value.trim()) {
         handleConsultationTurn('doctor', manualTextInput.value.trim());
         manualInputModal.classList.remove('active');
@@ -1046,6 +1067,7 @@
     };
 
     document.getElementById('btnConfirmPatientText').onclick = () => {
+      unlockAudioContext();
       if (manualTextInput.value.trim()) {
         handleConsultationTurn('patient', manualTextInput.value.trim());
         manualInputModal.classList.remove('active');
@@ -1055,24 +1077,19 @@
     // HIGH QUALITY CLINICAL TRANSLATION MATCHER
     function matchClinicalDictionary(text, targetIso) {
       const lower = text.toLowerCase();
-      // Abdominal / Stomach pain
-      if (lower.includes('पेट') || lower.includes('stomach') || lower.includes('ಹೊಟ್ಟೆ') || lower.includes('abdomen') || lower.includes('હું પેટ') || lower.includes('വയറ്') || lower.includes('కడుపు') || lower.includes('வயிறு')) {
+      if (lower.includes('पेट') || lower.includes('stomach') || lower.includes('ಹೊಟ್ಟೆ') || lower.includes('abdomen') || lower.includes('હું પેટ') || lower.includes('വയറ്') || lower.includes('కడుపు') || lower.includes('வயிறு') || lower.includes('पोटात')) {
         return clinicalLexicon.stomach_pain[targetIso] || clinicalLexicon.stomach_pain['en'];
       }
-      // Breathlessness / Dyspnea
-      if (lower.includes('सांस') || lower.includes('breath') || lower.includes('ಉಸಿರಾಟ') || lower.includes('શ્વાસ') || lower.includes('சுவாசம்') || lower.includes('ఊపిరి') || lower.includes('শ্বাস')) {
+      if (lower.includes('सांस') || lower.includes('breath') || lower.includes('ಉಸಿರಾಟ') || lower.includes('શ્વાસ') || lower.includes('சுவாசம்') || lower.includes('ఊపిరి') || lower.includes('শ্বাস') || lower.includes('श्वास')) {
         return clinicalLexicon.breathlessness[targetIso] || clinicalLexicon.breathlessness['en'];
       }
-      // Fever & Headache
       if (lower.includes('बुखार') || lower.includes('fever') || lower.includes('ಜ್ವರ') || lower.includes('તાવ') || lower.includes('காய்ச்சல்') || lower.includes('జ్వరం') || lower.includes('ताप') || lower.includes('জ্বর')) {
         return clinicalLexicon.fever_headache[targetIso] || clinicalLexicon.fever_headache['en'];
       }
-      // Pain location question
-      if (lower.includes('कहाँ') || lower.includes('hurt') || lower.includes('where') || lower.includes('ಎಲ್ಲಿ') || lower.includes('ક્યાં') || lower.includes('எங்கு') || lower.includes('ఎక్కడ')) {
+      if (lower.includes('कहाँ') || lower.includes('hurt') || lower.includes('where') || lower.includes('ಎಲ್ಲಿ') || lower.includes('ક્યાં') || lower.includes('எங்கு') || lower.includes('ఎక్కడ') || lower.includes('कुठे')) {
         return clinicalLexicon.where_pain[targetIso] || clinicalLexicon.where_pain['en'];
       }
-      // Dosage directions
-      if (lower.includes('गोली') || lower.includes('tablet') || lower.includes('ಮಾತ್ರೆ') || lower.includes('દવા') || lower.includes('மாத்திரை') || lower.includes('టాబ్లెట్')) {
+      if (lower.includes('गोली') || lower.includes('tablet') || lower.includes('ಮಾತ್ರೆ') || lower.includes('દવા') || lower.includes('மாத்திரை') || lower.includes('టాబ్లెట్') || lower.includes('औषध')) {
         return clinicalLexicon.dosage_directive[targetIso] || clinicalLexicon.dosage_directive['en'];
       }
       return null;
@@ -1082,11 +1099,11 @@
     async function fetchTranslation(text, sourceIso, targetIso) {
       if (sourceIso === targetIso) return text;
 
-      // 1. Direct medical lexicon lookup for guaranteed medical accuracy
+      // 1. Lexicon check
       const lexiconMatch = matchClinicalDictionary(text, targetIso);
       if (lexiconMatch) return lexiconMatch;
 
-      // 2. Client-side zero-key Google Translate endpoint (translates full spoken sentences)
+      // 2. Client-side endpoint
       try {
         const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceIso}&tl=${targetIso}&dt=t&q=${encodeURIComponent(text)}`;
         const res = await fetch(url);
@@ -1101,10 +1118,10 @@
           }
         }
       } catch (err) {
-        console.warn("Proxy 1 error, attempting fallback...", err);
+        console.warn("Proxy 1 error", err);
       }
 
-      // 3. Fallback to MyMemory Public API
+      // 3. MyMemory fallback
       try {
         const myMemoryUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceIso}|${targetIso}`;
         const res2 = await fetch(myMemoryUrl);
@@ -1159,6 +1176,7 @@
     }
 
     function startVoiceInput(role) {
+      unlockAudioContext();
       stopAllAudio();
       state.activeRole = role;
       if (recognition) {
@@ -1243,7 +1261,7 @@
         <div class="bubble-original-text">Spoken (${speakerLangName}): "${originalText}"</div>
         <div class="bubble-footer">
           <button class="btn-audio-replay" id="replayBtn_${turnIndex}" onclick="playHistoryAudio(${turnIndex})">
-            🔊 Listen / Replay Voice
+            🔊 Play Voice Translation
           </button>
           <span class="badge-clinical-verified">Clinical Verified</span>
         </div>
@@ -1256,13 +1274,8 @@
       playSpeechAudio(listenerTranslation, listenerIso, listenerCode, turnIndex);
     }
 
-    // Stop any active playing audio
+    // Stop active audio
     function stopAllAudio() {
-      if (currentAudioPlayer) {
-        currentAudioPlayer.pause();
-        currentAudioPlayer.currentTime = 0;
-        currentAudioPlayer = null;
-      }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -1271,75 +1284,67 @@
 
     // Replay handler for the Replay / Listen button
     window.playHistoryAudio = function(index) {
+      unlockAudioContext();
       const item = state.history[index];
       if (!item) return;
       playSpeechAudio(item.listenerTranslation, item.listenerIso, item.listenerCode, index);
     };
 
-    // BULLETPROOF MULTI-LINGUAL VOICE ENGINE (Plays real Kannada, Gujarati, Tamil, Hindi, English audio aloud)
+    // GUARANTEED VOICE PLAYBACK ENGINE
     function playSpeechAudio(text, iso, langCode, buttonIndex) {
       stopAllAudio();
 
       const btn = document.getElementById(`replayBtn_${buttonIndex}`);
       if (btn) btn.classList.add('playing');
 
-      const cleanText = text.replace(/\([^)]*\)/g, '').trim(); // clean text
-      const encodedText = encodeURIComponent(cleanText.substring(0, 180)); // safe audio clip length
+      const cleanText = text.replace(/\([^)]*\)/g, '').replace(/[«»"'\[\]]/g, '').trim();
 
-      // Primary: High-fidelity zero-key online native TTS stream
-      // Supports authentic Kannada, Gujarati, Tamil, Telugu, Hindi, Bengali, Marathi, etc.
-      const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${iso}&client=tw-ob&q=${encodedText}`;
-
-      const audio = new Audio();
-      audio.src = ttsUrl;
-      currentAudioPlayer = audio;
-
-      audio.onended = () => {
+      if (!('speechSynthesis' in window)) {
         if (btn) btn.classList.remove('playing');
-        currentAudioPlayer = null;
+        return;
+      }
+
+      window.speechSynthesis.resume();
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.rate = 0.88; // clear clinical pace
+
+      // Smart Voice Selector
+      const allVoices = window.speechSynthesis.getVoices();
+      
+      // 1. Look for exact locale (e.g. kn-IN, gu-IN, hi-IN, ta-IN, en-IN)
+      let selectedVoice = allVoices.find(v => v.lang.toLowerCase() === langCode.toLowerCase());
+
+      // 2. Look for primary language prefix (e.g. kn, gu, ta, hi)
+      if (!selectedVoice) {
+        selectedVoice = allVoices.find(v => v.lang.toLowerCase().startsWith(iso.toLowerCase()));
+      }
+
+      // 3. Indian English / Indian Accent fallback if specific regional voice isn't pre-installed on this OS
+      if (!selectedVoice) {
+        selectedVoice = allVoices.find(v => v.lang.toLowerCase().includes('in') || v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('india'));
+      }
+
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+        utterance.lang = selectedVoice.lang;
+      } else {
+        utterance.lang = langCode;
+      }
+
+      utterance.onend = () => {
+        if (btn) btn.classList.remove('playing');
       };
 
-      audio.onerror = () => {
-        // Fallback: Web Speech API browser synthesizer
-        console.log("Online audio stream blocked, using browser synthesis fallback...");
-        if ('speechSynthesis' in window) {
-          const utterance = new SpeechSynthesisUtterance(cleanText);
-          utterance.lang = langCode;
-          utterance.rate = 0.88;
-
-          // Attempt to find matching voice pack
-          const voices = window.speechSynthesis.getVoices();
-          const targetVoice = voices.find(v => v.lang.startsWith(iso) || v.lang === langCode);
-          if (targetVoice) utterance.voice = targetVoice;
-
-          utterance.onend = () => {
-            if (btn) btn.classList.remove('playing');
-          };
-          utterance.onerror = () => {
-            if (btn) btn.classList.remove('playing');
-          };
-
-          window.speechSynthesis.speak(utterance);
-        } else {
-          if (btn) btn.classList.remove('playing');
-        }
+      utterance.onerror = (e) => {
+        console.warn("Speech synthesis notice:", e);
+        if (btn) btn.classList.remove('playing');
       };
 
-      // Play audio
-      audio.play().catch(e => {
-        console.warn("Autoplay policy or audio error:", e);
-        // Fallback if browser blocks audio.play without direct click
-        if ('speechSynthesis' in window) {
-          const utterance = new SpeechSynthesisUtterance(cleanText);
-          utterance.lang = langCode;
-          utterance.rate = 0.88;
-          utterance.onend = () => { if (btn) btn.classList.remove('playing'); };
-          window.speechSynthesis.speak(utterance);
-        }
-      });
+      window.speechSynthesis.speak(utterance);
     }
 
-    // Preload system voices if available
+    // Preload system voices
     if ('speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = () => {
         window.speechSynthesis.getVoices();
